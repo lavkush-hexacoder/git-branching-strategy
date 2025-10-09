@@ -1,0 +1,30 @@
+name: Check Version Bump
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  version-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Compare versions
+        run: |
+          # Get version from target branch
+          git fetch origin main
+          TARGET_VERSION=$(git show origin/main:package.json | node -p "require('./package.json').version")
+          # Get version from PR branch
+          PR_VERSION=$(node -p "require('./package.json').version")
+          
+          echo "Target branch version: $TARGET_VERSION"
+          echo "PR branch version: $PR_VERSION"
+
+          if [ "$PR_VERSION" = "$TARGET_VERSION" ]; then
+            echo "❌ Version not bumped in package.json. Please bump the version before merging."
+            exit 1
+          fi
+          echo "✅ Version bumped."
