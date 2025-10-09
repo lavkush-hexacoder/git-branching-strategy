@@ -50,20 +50,20 @@ jobs:
             echo "✅ Created and pushed tag $TAG"
           fi
 
-      # - name: Configure AWS credentials
-      #   uses: aws-actions/configure-aws-credentials@v2
-      #   with:
-      #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-      #     aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
-      #     aws-region: ${{ secrets.AWS_REGION }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
-      # - name: Deploy to ${{ secrets.AWS_BUCKET_NAME }} S3
-      #   run: |
-      #     aws s3 sync dist/ s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION --delete
-      # - name: Update latest (optional)
-      #   run: |
-      #     aws s3 cp s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION/ s3://${{ secrets.AWS_BUCKET_NAME }}/latest/ --recursive
+      - name: Deploy to ${{ secrets.AWS_BUCKET_NAME }} S3
+        run: |
+          aws s3 sync dist/ s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION --delete
+      - name: Update latest (optional)
+        run: |
+          aws s3 cp s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION/ s3://${{ secrets.AWS_BUCKET_NAME }}/latest/ --recursive
 
-      # - name: Cloudfront Invalidate
-      #   run: |
-      #     aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
+      - name: Cloudfront Invalidate
+        run: |
+          aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"

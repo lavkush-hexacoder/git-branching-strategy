@@ -5,7 +5,7 @@ on:
       - 'release/*'
 
 jobs:
-  staging-deploy:
+  release-deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -35,22 +35,22 @@ jobs:
           echo "BRANCH_NAME=$BRANCH_NAME" >> $GITHUB_ENV
           echo "Deploying branch: $BRANCH_NAME"
 
-      # - name: Configure AWS credentials
-      #   uses: aws-actions/configure-aws-credentials@v2
-      #   with:
-      #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-      #     aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
-      #     aws-region: ${{ secrets.AWS_REGION }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
-      # - name: Deploy to staging S3
-      #   run: |
-      #     # Use branch name as folder to isolate builds or overwrite
-      #     aws s3 sync dist/ s3://${{ secrets.AWS_BUCKET_NAME }}/staging/$BRANCH_NAME --delete
+      - name: Deploy to release S3
+        run: |
+          # Use branch name as folder to isolate builds or overwrite
+          aws s3 sync dist/ s3://${{ secrets.AWS_BUCKET_NAME }}/release/$BRANCH_NAME --delete
 
-      # - name: Update "latest" staging (optional)
-      #   run: |
-      #     aws s3 cp s3://${{ secrets.AWS_BUCKET_NAME }}/staging/$BRANCH_NAME/ s3://${{ secrets.AWS_BUCKET_NAME }}/staging/latest/ --recursive
+      - name: Update "latest" release (optional)
+        run: |
+          aws s3 cp s3://${{ secrets.AWS_BUCKET_NAME }}/release/$BRANCH_NAME/ s3://${{ secrets.AWS_BUCKET_NAME }}/release/latest/ --recursive
 
-      # - name: Cloudfront Invalidate (staging)
-      #   run: |
-      #     aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/staging/*"
+      - name: Cloudfront Invalidate (release)
+        run: |
+          aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/release/*"
