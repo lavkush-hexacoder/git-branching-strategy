@@ -15,6 +15,7 @@ jobs:
           fetch-depth: 0
 
       - name: Compare versions
+        if: "!startsWith(github.head_ref, 'hotfix/')"
         run: |
           # Get version from target branch
           git fetch origin main

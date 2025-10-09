@@ -33,37 +33,38 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "Deploying version: $VERSION"
-
-      - name: Create Git tag
-        id: create_tag
+      - name: Get latest Git tag
+        id: get_tag
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          TAG="v$VERSION"
-          # Check if tag already exists
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
-            echo "❌ Tag $TAG already exists. Production deploy aborted."
+          git fetch --tags
+          LATEST_TAG=$(git describe --tags --abbrev=0)
+          # Remove 'v' prefix if exists
+          TAG_VERSION=${LATEST_TAG#v}
+          echo "TAG_VERSION=$TAG_VERSION" >> $GITHUB_ENV
+          echo "Latest Git tag version: $TAG_VERSION"
+
+      - name: Verify versions match
+        run: |
+          if [ "$VERSION" != "$TAG_VERSION" ]; then
+            echo "❌ Version mismatch: package.json ($VERSION) vs latest Git tag ($TAG_VERSION). Skipping deployment."
             exit 1
-          else
-            git tag "$TAG"
-            git push origin "$TAG"
-            echo "✅ Created and pushed tag $TAG"
           fi
+          echo "✅ Versions match. Deploying $VERSION"
 
-      # - name: Configure AWS credentials
-      #   uses: aws-actions/configure-aws-credentials@v2
-      #   with:
-      #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-      #     aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
-      #     aws-region: ${{ secrets.AWS_REGION }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
-      # - name: Deploy to ${{ secrets.AWS_BUCKET_NAME }} S3
-      #   run: |
-      #     aws s3 sync dist/ s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION --delete
-      # - name: Update latest (optional)
-      #   run: |
-      #     aws s3 cp s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION/ s3://${{ secrets.AWS_BUCKET_NAME }}/latest/ --recursive
+      - name: Deploy to ${{ secrets.AWS_BUCKET_NAME }} S3
+        run: |
+          aws s3 sync dist/ s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION --delete
+      - name: Update latest (optional)
+        run: |
+          aws s3 cp s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION/ s3://${{ secrets.AWS_BUCKET_NAME }}/latest/ --recursive
 
-      # - name: Cloudfront Invalidate
-      #   run: |
-      #     aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
+      - name: Cloudfront Invalidate
+        run: |
+          aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
