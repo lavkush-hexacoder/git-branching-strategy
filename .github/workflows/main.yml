@@ -12,7 +12,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # fetch full history, not just 1 commit
+          fetch-depth: 0 # fetch full history, not just 1 commit
           fetch-tags: true
 
       - name: Setup Node.js
@@ -67,6 +67,11 @@ jobs:
       - name: Update latest (optional)
         run: |
           aws s3 cp s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION/ s3://${{ secrets.AWS_BUCKET_NAME }}/latest/ --recursive
+
+      - name: Track deployed version
+        run: |
+          echo "$VERSION" > version.txt
+          aws s3 cp version.txt s3://${{ secrets.AWS_BUCKET_NAME }}/latest/version.txt
 
       - name: Cloudfront Invalidate
         run: |
