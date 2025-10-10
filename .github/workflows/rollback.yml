@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to deploy (Git tag or folder, e.g., v1.2.3)'
+        description: "Version to deploy (Git tag or folder, e.g., v1.2.3)"
         required: true
-        default: ''
+        default: ""
 
 jobs:
   revert-prod:
@@ -15,11 +15,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # needed to fetch tags if required
+          fetch-depth: 0 # needed to fetch tags if required
 
       - name: Set version
         run: |
           VERSION=${{ github.event.inputs.version }}
+          VERSION=${VERSION#v}
           if [ -z "$VERSION" ]; then
             echo "❌ Version not provided. Aborting."
             exit 1
