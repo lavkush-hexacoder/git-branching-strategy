@@ -1,25 +1,28 @@
 name: Revert Production Deploy
+run-name: Revert to version ${{inputs.version}}
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to deploy (Git tag or folder, e.g., v1.2.3)'
+        description: "Version to deploy (Git tag or folder, e.g., v1.2.3)"
         required: true
-        default: ''
+        default: ""
 
 jobs:
   revert-prod:
+    name: Rollback to ${{inputs.version}}
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # needed to fetch tags if required
+          fetch-depth: 0 # needed to fetch tags if required
 
       - name: Set version
         run: |
           VERSION=${{ github.event.inputs.version }}
+          VERSION=${VERSION#v}
           if [ -z "$VERSION" ]; then
             echo "❌ Version not provided. Aborting."
             exit 1
@@ -27,17 +30,22 @@ jobs:
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "Reverting production to version $VERSION"
 
-      # - name: Configure AWS credentials
-      #   uses: aws-actions/configure-aws-credentials@v2
-      #   with:
-      #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-      #     aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
-      #     aws-region: ${{ secrets.AWS_REGION }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
-      # - name: Deploy version to production
-      #   run: |
-      #     aws s3 sync s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION/ s3://${{ secrets.AWS_BUCKET_NAME }}/latest/ --delete
+      - name: Deploy version to production
+        run: |
+          aws s3 rm s3://${{ secrets.AWS_BUCKET_NAME }}/latest --recursive
+          aws s3 cp s3://${{ secrets.AWS_BUCKET_NAME }}/$VERSION/ s3://${{ secrets.AWS_BUCKET_NAME }}/latest/ --recursive
+      - name: Track deployed version
+        run: |
+          echo "$VERSION" > version.txt
+          aws s3 cp version.txt s3://${{ secrets.AWS_BUCKET_NAME }}/latest/version.txt
 
-      # - name: CloudFront Invalidate
-      #   run: |
-      #     aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/latest/*"
+      - name: CloudFront Invalidate
+        run: |
+          aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
